@@ -1,1 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Last Lot — Local Construction Surplus Marketplace</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f3f6f4;
+      --surface: #ffffff;
+      --surface-soft: #e8efe9;
+      --text: #183528;
+      --muted: #4b6b5c;
+      --accent: #1f4d38;
+      --accent-hover: #163a2a;
+      --accent-soft: #d7e7de;
+      --warn: #8a4b08;
+      --danger: #9e2a2b;
+      --border: #cfe0d6;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(24, 53, 40, 0.06);
+    }
 
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    button, input, select, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 14px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    button.secondary:hover:not(:disabled) {
+      background: var(--surface-soft);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--text);
+      border-color: transparent;
+      padding: 6px 10px;
+    }
+
+    button.ghost:hover:not(:disabled) {
+      background: var(--surface-soft);
+    }
+
+    button.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-wrap {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      background: none;
+      border: none;
+      padding: 0;
+    }
+
+    .brand:hover {
+      background: none;
+      color: var(--accent);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.65rem;
+      color: var(--text);
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 640px;
+    }
+
+    .filters {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 760px) {
+      .filters {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .filters {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-img-wrap {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      background: var(--surface-soft);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .sold-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .price {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .card-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-actions button {
+      padding: 7px 10px;
+      font-size: 0.85rem;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 31, 24, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h2, .modal-head h3 {
+      margin: 0;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .photo-previews {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .photo-previews img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .chat-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      padding: 12px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .msg {
+      padding: 8px 12px;
+      border-radius: 10px;
+      max-width: 82%;
+      font-size: 0.92rem;
+    }
+
+    .msg.mine {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .msg.theirs {
+      align-self: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      z-index: 80;
+      display: none;
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    footer {
+      max-width: 1140px;
+      margin: 24px auto 0;
+      padding: 18px 16px 32px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      text-decoration: underline;
+      padding: 0;
+      font-weight: 600;
+    }
+
+    .link-btn:hover {
+      background: none;
+      color: var(--accent-hover);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <button type="button" class="brand" id="homeBtn">The Last Lot</button>
+      <div class="nav-actions" id="navGuest">
+        <button type="button" class="secondary" id="openAuthBtn">Sign In</button>
+        <button type="button" id="guestSellBtn">List Materials</button>
+      </div>
+      <div class="nav-actions hidden" id="navUser">
+        <span class="meta" id="navUserName"></span>
+        <button type="button" class="secondary" id="openDashBtn">Dashboard</button>
+        <button type="button" id="openCreateListingBtn">List Materials</button>
+        <button type="button" class="ghost" id="signOutBtn">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- MARKETPLACE VIEW -->
+    <section id="marketplaceView">
+      <div class="hero">
+        <div>
+          <h1>Local Construction Surplus</h1>
+          <p>Buy and sell leftover building materials directly with local contractors and homeowners. Free listings—arrange pickup and payment directly.</p>
+        </div>
+        <button type="button" id="heroSellBtn">List Surplus Materials</button>
+      </div>
+
+      <div class="filters">
+        <div>
+          <label for="searchInput">Search materials</label>
+          <input type="search" id="searchInput" placeholder="Lumber, pavers, tile, drywall..." />
+        </div>
+        <div>
+          <label for="categoryFilter">Category</label>
+          <select id="categoryFilter">
+            <option value="">All Categories</option>
+            <option value="Lumber & Framing">Lumber & Framing</option>
+            <option value="Pavers & Stone">Pavers & Stone</option>
+            <option value="Tile & Flooring">Tile & Flooring</option>
+            <option value="Drywall & Insulation">Drywall & Insulation</option>
+            <option value="Roofing & Siding">Roofing & Siding</option>
+            <option value="Doors, Windows & Hardware">Doors, Windows & Hardware</option>
+            <option value="Plumbing & Electrical">Plumbing & Electrical</option>
+            <option value="Other Materials">Other Materials</option>
+          </select>
+        </div>
+        <div>
+          <label for="locationFilter">ZIP or Town</label>
+          <input type="text" id="locationFilter" placeholder="e.g. 22066 or Great Falls" />
+        </div>
+        <div>
+          <label for="statusFilter">Availability</label>
+          <select id="statusFilter">
+            <option value="active">Available Only</option>
+            <option value="all">Include Sold</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid" id="listingsGrid"></div>
+      <p class="meta hidden" id="emptyListingsMsg">No matching surplus materials found.</p>
+    </section>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="dashboardView" class="hidden">
+      <div class="panel">
+        <div class="modal-head">
+          <h2>Account Dashboard</h2>
+          <button type="button" class="secondary" id="backToMarketBtn">Back to Marketplace</button>
+        </div>
+
+        <div class="tabs">
+          <button type="button" class="secondary tab-btn active" data-tab="myListings">My Listings</button>
+          <button type="button" class="secondary tab-btn" data-tab="saved">Saved Materials</button>
+          <button type="button" class="secondary tab-btn" data-tab="messages">Messages</button>
+          <button type="button" class="secondary tab-btn" data-tab="settings">Account Settings</button>
+        </div>
+
+        <div id="tabMyListings">
+          <div class="grid" id="myListingsGrid"></div>
+        </div>
+
+        <div id="tabSaved" class="hidden">
+          <div class="grid" id="savedListingsGrid"></div>
+        </div>
+
+        <div id="tabMessages" class="hidden">
+          <div id="conversationsList"></div>
+        </div>
+
+        <div id="tabSettings" class="hidden">
+          <form id="settingsForm" style="max-width: 460px;">
+            <div class="field">
+              <label for="profileNameInput">Full Name *</label>
+              <input type="text" id="profileNameInput" required />
+            </div>
+            <div class="field">
+              <label for="profilePhoneInput">Phone Number (optional)</label>
+              <input type="tel" id="profilePhoneInput" placeholder="Kept private unless you share it in chat" />
+              <div class="hint">Your phone number is never shown publicly on listings.</div>
+            </div>
+            <button type="submit">Save Profile</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>The Last Lot — Direct local surplus exchange. Free to list.</span>
+    <div>
+      <button type="button" class="link-btn" id="openPrivacyBtn">Privacy Policy</button>
+      &nbsp;|&nbsp;
+      <button type="button" class="link-btn" id="openTermsBtn">Marketplace Terms</button>
+    </div>
+  </footer>
+
+  <!-- EMAIL OTP SIGN-IN MODAL -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Sign In to The Last Lot</h2>
+        <button type="button" class="ghost" data-close="authModal">✕</button>
+      </div>
+      <p class="meta" style="margin-top:0;">No password needed. Enter your name and email to get a 6-digit one-time code.</p>
+
+      <form id="otpRequestForm">
+        <div class="field">
+          <label for="otpNameInput">Your Name *</label>
+          <input type="text" id="otpNameInput" required placeholder="e.g. Nick" />
+        </div>
+        <div class="field">
+          <label for="otpEmailInput">Email Address *</label>
+          <input type="email" id="otpEmailInput" required placeholder="you@example.com" />
+        </div>
+        <button type="submit" id="sendOtpBtn">Send 6-Digit Code</button>
+      </form>
+
+      <form id="otpVerifyForm" class="hidden" style="margin-top: 14px;">
+        <div class="field">
+          <label for="otpCodeInput">6-Digit Verification Code *</label>
+          <input type="text" id="otpCodeInput" inputmode="numeric" maxlength="8" required placeholder="123456" />
+          <div class="hint">Check your email inbox (and spam folder) for the code.</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" id="verifyOtpBtn">Verify & Sign In</button>
+          <button type="button" class="secondary" id="backToEmailBtn">Change Email</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE / EDIT LISTING MODAL -->
+  <div class="modal-backdrop" id="listingFormModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="listingFormTitle">List Surplus Materials</h2>
+        <button type="button" class="ghost" data-close="listingFormModal">✕</button>
+      </div>
+      <form id="listingForm">
+        <input type="hidden" id="editListingId" />
+        <div class="field">
+          <label for="listingPhotosInput">Photos (up to 6, auto-compressed for mobile)</label>
+          <input type="file" id="listingPhotosInput" accept="image/*" multiple />
+          <div class="photo-previews" id="photoPreviews"></div>
+        </div>
+        <div class="field">
+          <label for="listingTitleInput">Material Name *</label>
+          <input type="text" id="listingTitleInput" required placeholder="e.g. 2x4x8 SPF Lumber Bundle" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="listingCategoryInput">Category *</label>
+            <select id="listingCategoryInput" required>
+              <option value="">Select category</option>
+              <option value="Lumber & Framing">Lumber & Framing</option>
+              <option value="Pavers & Stone">Pavers & Stone</option>
+              <option value="Tile & Flooring">Tile & Flooring</option>
+              <option value="Drywall & Insulation">Drywall & Insulation</option>
+              <option value="Roofing & Siding">Roofing & Siding</option>
+              <option value="Doors, Windows & Hardware">Doors, Windows & Hardware</option>
+              <option value="Plumbing & Electrical">Plumbing & Electrical</option>
+              <option value="Other Materials">Other Materials</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="listingConditionInput">Condition *</label>
+            <select id="listingConditionInput" required>
+              <option value="">Select condition</option>
+              <option value="New / Unused">New / Unused</option>
+              <option value="Like New / Leftover">Like New / Leftover</option>
+              <option value="Good / Jobsite Ready">Good / Jobsite Ready</option>
+              <option value="Fair / Salvage">Fair / Salvage</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="listingQuantityInput">Quantity *</label>
+            <input type="text" id="listingQuantityInput" required placeholder="e.g. 24 boards or 120 sq ft" />
+          </div>
+          <div class="field">
+            <label for="listingPriceInput">Price ($) *</label>
+            <input type="number" id="listingPriceInput" min="0" step="0.01" required placeholder="0 for free" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="listingLocationInput">ZIP Code or Town *</label>
+          <input type="text" id="listingLocationInput" required placeholder="e.g. 22066 or Great Falls, VA" />
+        </div>
+        <div class="field">
+          <label for="listingDescInput">Description (optional)</label>
+          <textarea id="listingDescInput" rows="3" placeholder="Dimensions, loading notes, or pickup details"></textarea>
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button type="button" class="secondary" data-close="listingFormModal">Cancel</button>
+          <button type="submit" id="saveListingBtn">Publish Listing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- LISTING DETAIL & MESSAGING MODAL -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="detailTitle"></h2>
+        <button type="button" class="ghost" data-close="detailModal">✕</button>
+      </div>
+      <div id="detailContent"></div>
+      <hr style="border:0; border-top:1px solid var(--border); margin:16px 0;" />
+      <div id="messageThreadSection">
+        <h3>Message Seller</h3>
+        <div class="chat-box" id="detailChatBox"></div>
+        <form id="detailMessageForm" style="display:flex; gap:8px;">
+          <input type="text" id="detailMessageInput" placeholder="Ask about pickup, dimensions, or availability..." required />
+          <button type="submit">Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT LISTING MODAL -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Report Listing</h3>
+        <button type="button" class="ghost" data-close="reportModal">✕</button>
+      </div>
+      <form id="reportForm">
+        <input type="hidden" id="reportListingId" />
+        <div class="field">
+          <label for="reportReasonInput">Reason *</label>
+          <select id="reportReasonInput" required>
+            <option value="">Select a reason</option>
+            <option value="Suspected fraud or scam">Suspected fraud or scam</option>
+            <option value="Inaccurate or misleading material info">Inaccurate or misleading material info</option>
+            <option value="Prohibited or unsafe item">Prohibited or unsafe item</option>
+            <option value="Spam or duplicate listing">Spam or duplicate listing</option>
+          </select>
+        </div>
+        <button type="submit">Submit Report</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- LEGAL INFO MODAL -->
+  <div class="modal-backdrop" id="legalModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="legalTitle"></h3>
+        <button type="button" class="ghost" data-close="legalModal">✕</button>
+      </div>
+      <div id="legalBody" class="meta" style="color: var(--text);"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Replace these two placeholders with your Supabase Project URL and anon key
+    const SUPABASE_URL = "YOUR_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+
+    let currentUser = null;
+    let currentProfile = null;
+    let allListings = [];
+    let savedListingIds = new Set();
+    let pendingOtpEmail = "";
+    let pendingOtpName = "";
+    let activeDetailListing = null;
+    let activeConversationId = null;
+    let existingPhotosForEdit = [];
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Compress mobile photos before uploading to Supabase Storage
+    async function compressImageFile(file, maxWidth = 1280, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(
+              (blob) => {
+                if (!blob) return reject(new Error("Image compression failed"));
+                resolve(blob);
+              },
+              "image/jpeg",
+              quality
+            );
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadPhotos(files) {
+      const urls = [];
+      for (const file of files) {
+        const compressed = await compressImageFile(file);
+        const path = `${currentUser.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const { error } = await sb.storage
+          .from("listing-photos")
+          .upload(path, compressed, { contentType: "image/jpeg", upsert: false });
+        if (error) throw error;
+        const { data } = sb.storage.from("listing-photos").getPublicUrl(path);
+        urls.push(data.publicUrl);
+      }
+      return urls;
+    }
+
+    // AUTH FLOW (Email 6-Digit OTP)
+    function requireAuth(onAuthenticated) {
+      if (currentUser) {
+        onAuthenticated();
+        return;
+      }
+      window.__afterAuthCallback = onAuthenticated;
+      openModal("authModal");
+    }
+
+    document.getElementById("openAuthBtn").addEventListener("click", () => openModal("authModal"));
+    document.getElementById("guestSellBtn").addEventListener("click", () => requireAuth(openCreateListingModal));
+    document.getElementById("heroSellBtn").addEventListener("click", () => requireAuth(openCreateListingModal));
+    document.getElementById("openCreateListingBtn").addEventListener("click", () => requireAuth(openCreateListingModal));
+
+    document.getElementById("otpRequestForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("otpNameInput").value.trim();
+      const email = document.getElementById("otpEmailInput").value.trim();
+      if (!name || !email) return;
+
+      const btn = document.getElementById("sendOtpBtn");
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { shouldCreateUser: true }
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Send 6-Digit Code";
+
+      if (error) {
+        showToast(error.message);
+        return;
+      }
+
+      pendingOtpName = name;
+      pendingOtpEmail = email;
+      document.getElementById("otpRequestForm").classList.add("hidden");
+      document.getElementById("otpVerifyForm").classList.remove("hidden");
+      showToast("Verification code sent to your email.");
+    });
+
+    document.getElementById("backToEmailBtn").addEventListener("click", () => {
+      document.getElementById("otpVerifyForm").classList.add("hidden");
+      document.getElementById("otpRequestForm").classList.remove("hidden");
+    });
+
+    document.getElementById("otpVerifyForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const token = document.getElementById("otpCodeInput").value.trim();
+      if (!token) return;
+
+      const btn = document.getElementById("verifyOtpBtn");
+      btn.disabled = true;
+      btn.textContent = "Verifying...";
+
+      const { data, error } = await sb.auth.verifyOtp({
+        email: pendingOtpEmail,
+        token,
+        type: "email"
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Verify & Sign In";
+
+      if (error) {
+        showToast(error.message);
+        return;
+      }
+
+      if (data.user) {
+        await ensureProfile(data.user, pendingOtpName);
+      }
+
+      closeModal("authModal");
+      document.getElementById("otpCodeInput").value = "";
+      document.getElementById("otpVerifyForm").classList.add("hidden");
+      document.getElementById("otpRequestForm").classList.remove("hidden");
+      showToast("Signed in!");
+
+      if (typeof window.__afterAuthCallback === "function") {
+        const cb = window.__afterAuthCallback;
+        window.__afterAuthCallback = null;
+        cb();
+      }
+    });
+
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      showToast("Signed out.");
+      showMarketplace();
+    });
+
+    async function ensureProfile(user, fallbackName = "") {
+      const { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      if (!data) {
+        const fullName = fallbackName || user.email?.split("@")[0] || "Member";
+        const { data: created } = await sb
+          .from("profiles")
+          .insert({ id: user.id, full_name: fullName })
+          .select()
+          .single();
+        currentProfile = created;
+      } else {
+        currentProfile = data;
+      }
+      updateAuthUI();
+      await loadSavedIds();
+    }
+
+    function updateAuthUI() {
+      const guestNav = document.getElementById("navGuest");
+      const userNav = document.getElementById("navUser");
+      if (currentUser) {
+        guestNav.classList.add("hidden");
+        userNav.classList.remove("hidden");
+        document.getElementById("navUserName").textContent = currentProfile?.full_name || "Account";
+      } else {
+        guestNav.classList.remove("hidden");
+        userNav.classList.add("hidden");
+      }
+    }
+
+    // MARKETPLACE LISTINGS
+    async function loadListings() {
+      const { data, error } = await sb
+        .from("listings")
+        .select("*, profiles!listings_seller_id_fkey(full_name)")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        showToast("Could not load listings.");
+        return;
+      }
+      allListings = data || [];
+      renderListings();
+    }
+
+    function getFilteredListings() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const loc = document.getElementById("locationFilter").value.trim().toLowerCase();
+      const status = document.getElementById("statusFilter").value;
+
+      return allListings.filter((item) => {
+        if (status === "active" && item.status !== "active") return false;
+        if (cat && item.category !== cat) return false;
+        if (loc && !String(item.location || "").toLowerCase().includes(loc)) return false;
+        if (q) {
+          const hay = `${item.title} ${item.category} ${item.condition} ${item.description || ""} ${item.location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function listingCardHtml(item, showOwnerControls = false) {
+      const photo = (item.photos && item.photos[0]) || "https://placehold.co/600x450/e8efe9/183528?text=No+Photo";
+      const isSaved = savedListingIds.has(item.id);
+      const isSold = item.status === "sold";
+      const sellerName = item.profiles?.full_name || "Local Seller";
+
+      return `
+        <article class="card">
+          <div class="card-img-wrap" onclick="openListingDetail('${item.id}')">
+            ${isSold ? `<span class="sold-badge">Sold</span>` : ""}
+            <img src="${escapeHtml(photo)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+          </div>
+          <div class="card-body">
+            <div class="price">${Number(item.price) === 0 ? "Free" : "$" + Number(item.price).toLocaleString()}</div>
+            <h3 class="card-title" onclick="openListingDetail('${item.id}')">${escapeHtml(item.title)}</h3>
+            <div class="meta">${escapeHtml(item.category)} · ${escapeHtml(item.condition)}</div>
+            <div class="meta">Qty: ${escapeHtml(item.quantity)} · ${escapeHtml(item.location)}</div>
+            <div class="meta">Seller: ${escapeHtml(sellerName)}</div>
+            <div class="card-actions">
+              <button type="button" class="secondary" onclick="openListingDetail('${item.id}')">View / Message</button>
+              <button type="button" class="ghost" onclick="toggleSaveListing('${item.id}')">${isSaved ? "Saved" : "Save"}</button>
+              <button type="button" class="ghost" onclick="openReportModal('${item.id}')">Report</button>
+              ${showOwnerControls ? `
+                <button type="button" class="secondary" onclick="openEditListingModal('${item.id}')">Edit</button>
+                <button type="button" class="secondary" onclick="toggleSoldStatus('${item.id}', '${isSold ? "active" : "sold"}')">${isSold ? "Mark Available" : "Mark Sold"}</button>
+                <button type="button" class="danger" onclick="deleteListing('${item.id}')">Delete</button>
+              ` : ""}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderListings() {
+      const items = getFilteredListings();
+      const grid = document.getElementById("listingsGrid");
+      const empty = document.getElementById("emptyListingsMsg");
+      grid.innerHTML = items.map((i) => listingCardHtml(i, false)).join("");
+      empty.classList.toggle("hidden", items.length > 0);
+    }
+
+    ["searchInput", "categoryFilter", "locationFilter", "statusFilter"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", renderListings);
+      document.getElementById(id).addEventListener("change", renderListings);
+    });
+
+    // CREATE & EDIT LISTINGS
+    function openCreateListingModal() {
+      document.getElementById("listingFormTitle").textContent = "List Surplus Materials";
+      document.getElementById("saveListingBtn").textContent = "Publish Listing";
+      document.getElementById("listingForm").reset();
+      document.getElementById("editListingId").value = "";
+      document.getElementById("photoPreviews").innerHTML = "";
+      existingPhotosForEdit = [];
+      openModal("listingFormModal");
+    }
+
+    window.openEditListingModal = function (listingId) {
+      const item = allListings.find((x) => x.id === listingId);
+      if (!item || item.seller_id !== currentUser?.id) return;
+      document.getElementById("listingFormTitle").textContent = "Edit Listing";
+      document.getElementById("saveListingBtn").textContent = "Save Changes";
+      document.getElementById("editListingId").value = item.id;
+      document.getElementById("listingTitleInput").value = item.title;
+      document.getElementById("listingCategoryInput").value = item.category;
+      document.getElementById("listingConditionInput").value = item.condition;
+      document.getElementById("listingQuantityInput").value = item.quantity;
+      document.getElementById("listingPriceInput").value = item.price;
+      document.getElementById("listingLocationInput").value = item.location;
+      document.getElementById("listingDescInput").value = item.description || "";
+      document.getElementById("listingPhotosInput").value = "";
+      existingPhotosForEdit = item.photos || [];
+      document.getElementById("photoPreviews").innerHTML = existingPhotosForEdit
+        .map((url) => `<img src="${escapeHtml(url)}" alt="Photo preview" />`)
+        .join("");
+      openModal("listingFormModal");
+    };
+
+    document.getElementById("listingPhotosInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 6);
+      const previews = document.getElementById("photoPreviews");
+      previews.innerHTML = existingPhotosForEdit
+        .map((url) => `<img src="${escapeHtml(url)}" alt="Photo preview" />`)
+        .join("");
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          previews.innerHTML += `<img src="${ev.target.result}" alt="Selected photo" />`;
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    document.getElementById("listingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      requireAuth(async () => {
+        const btn = document.getElementById("saveListingBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+
+        try {
+          const editId = document.getElementById("editListingId").value;
+          const fileInput = document.getElementById("listingPhotosInput");
+          const newFiles = Array.from(fileInput.files || []).slice(0, 6);
+          const uploadedUrls = newFiles.length ? await uploadPhotos(newFiles) : [];
+          const photos = uploadedUrls.length ? uploadedUrls : existingPhotosForEdit;
+
+          const payload = {
+            title: document.getElementById("listingTitleInput").value.trim(),
+            category: document.getElementById("listingCategoryInput").value,
+            condition: document.getElementById("listingConditionInput").value,
+            quantity: document.getElementById("listingQuantityInput").value.trim(),
+            price: Number(document.getElementById("listingPriceInput").value || 0),
+            location: document.getElementById("listingLocationInput").value.trim(),
+            description: document.getElementById("listingDescInput").value.trim() || null,
+            photos
+          };
+
+          if (editId) {
+            const { error } = await sb
+              .from("listings")
+              .update(payload)
+              .eq("id", editId)
+              .eq("seller_id", currentUser.id);
+            if (error) throw error;
+            showToast("Listing updated.");
+          } else {
+            const { error } = await sb
+              .from("listings")
+              .insert({ ...payload, seller_id: currentUser.id, status: "active" });
+            if (error) throw error;
+            showToast("Listing published!");
+          }
+
+          closeModal("listingFormModal");
+          await loadListings();
+          if (!document.getElementById("dashboardView").classList.contains("hidden")) {
+            renderDashboardMyListings();
+          }
+        } catch (err) {
+          showToast(err.message || "Error saving listing.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = editId ? "Save Changes" : "Publish Listing";
+        }
+      });
+    });
+
+    window.toggleSoldStatus = async function (listingId, nextStatus) {
+      const { error } = await sb
+        .from("listings")
+        .update({ status: nextStatus })
+        .eq("id", listingId)
+        .eq("seller_id", currentUser.id);
+      if (error) return showToast(error.message);
+      showToast(nextStatus === "sold" ? "Marked as sold." : "Marked as available.");
+      await loadListings();
+      renderDashboardMyListings();
+    };
+
+    window.deleteListing = async function (listingId) {
+      if (!confirm("Delete this listing permanently?")) return;
+      const { error } = await sb
+        .from("listings")
+        .delete()
+        .eq("id", listingId)
+        .eq("seller_id", currentUser.id);
+      if (error) return showToast(error.message);
+      showToast("Listing deleted.");
+      await loadListings();
+      renderDashboardMyListings();
+    };
+
+    // SAVED ITEMS
+    async function loadSavedIds() {
+      savedListingIds = new Set();
+      if (!currentUser) return;
+      const { data } = await sb
+        .from("saved_listings")
+        .select("listing_id")
+        .eq("user_id", currentUser.id);
+      (data || []).forEach((row) => savedListingIds.add(row.listing_id));
+    }
+
+    window.toggleSaveListing = function (listingId) {
+      requireAuth(async () => {
+        if (savedListingIds.has(listingId)) {
+          await sb
+            .from("saved_listings")
+            .delete()
+            .eq("user_id", currentUser.id)
+            .eq("listing_id", listingId);
+          savedListingIds.delete(listingId);
+          showToast("Removed from saved.");
+        } else {
+          await sb
+            .from("saved_listings")
+            .insert({ user_id: currentUser.id, listing_id: listingId });
+          savedListingIds.add(listingId);
+          showToast("Saved listing.");
+        }
+        renderListings();
+        if (!document.getElementById("dashboardView").classList.contains("hidden")) {
+          renderDashboardSaved();
+        }
+      });
+    };
+
+    // DETAIL & MESSAGING
+    window.openListingDetail = async function (listingId) {
+      const item = allListings.find((x) => x.id === listingId);
+      if (!item) return;
+      activeDetailListing = item;
+      activeConversationId = null;
+
+      document.getElementById("detailTitle").textContent = item.title;
+      const imgs = (item.photos || [])
+        .map((u) => `<img src="${escapeHtml(u)}" alt="${escapeHtml(item.title)}" style="width:100%; max-height:280px; object-fit:cover; border-radius:8px; margin-bottom:8px;" />`)
+        .join("");
+
+      document.getElementById("detailContent").innerHTML = `
+        ${imgs}
+        <div class="price">${Number(item.price) === 0 ? "Free" : "$" + Number(item.price).toLocaleString()} ${item.status === "sold" ? '<span class="sold-badge" style="position:static; margin-left:8px;">Sold</span>' : ""}</div>
+        <p class="meta"><strong>Category:</strong> ${escapeHtml(item.category)} · <strong>Condition:</strong> ${escapeHtml(item.condition)}</p>
+        <p class="meta"><strong>Quantity:</strong> ${escapeHtml(item.quantity)} · <strong>Location:</strong> ${escapeHtml(item.location)}</p>
+        <p class="meta"><strong>Seller:</strong> ${escapeHtml(item.profiles?.full_name || "Local Seller")}</p>
+        ${item.description ? `<p style="margin-top:10px;">${escapeHtml(item.description)}</p>` : ""}
+      `;
+
+      document.getElementById("detailChatBox").innerHTML = "";
+      openModal("detailModal");
+
+      if (currentUser && currentUser.id !== item.seller_id) {
+        await loadConversationForListing(item.id, currentUser.id, item.seller_id);
+      } else if (currentUser && currentUser.id === item.seller_id) {
+        document.getElementById("messageThreadSection").innerHTML = `<p class="meta">This is your listing. View buyer messages in your Dashboard under Messages.</p>`;
+      } else {
+        document.getElementById("messageThreadSection").innerHTML = `<p class="meta">Sign in to message the seller about this item.</p>`;
+      }
+    };
+
+    async function loadConversationForListing(listingId, buyerId, sellerId) {
+      const { data: convo } = await sb
+        .from("conversations")
+        .select("*")
+        .eq("listing_id", listingId)
+        .eq("buyer_id", buyerId)
+        .maybeSingle();
+
+      if (convo) {
+        activeConversationId = convo.id;
+        await renderMessages(convo.id);
+      } else {
+        document.getElementById("detailChatBox").innerHTML = `<p class="meta">No messages yet. Send a message below to start a thread.</p>`;
+      }
+    }
+
+    async function renderMessages(conversationId) {
+      const { data: msgs } = await sb
+        .from("messages")
+        .select("*")
+        .eq("conversation_id", conversationId)
+        .order("created_at", { ascending: true });
+
+      const box = document.getElementById("detailChatBox");
+      box.innerHTML = (msgs || [])
+        .map((m) => `<div class="msg ${m.sender_id === currentUser.id ? "mine" : "theirs"}">${escapeHtml(m.body)}</div>`)
+        .join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById("detailMessageForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      requireAuth(async () => {
+        if (!activeDetailListing) return;
+        const input = document.getElementById("detailMessageInput");
+        const text = input.value.trim();
+        if (!text) return;
+
+        let convoId = activeConversationId;
+        if (!convoId) {
+          const { data: created, error } = await sb
+            .from("conversations")
+            .insert({
+              listing_id: activeDetailListing.id,
+              buyer_id: currentUser.id,
+              seller_id: activeDetailListing.seller_id
+            })
+            .select()
+            .single();
+          if (error) return showToast(error.message);
+          convoId = created.id;
+          activeConversationId = convoId;
+        }
+
+        const { error: msgErr } = await sb.from("messages").insert({
+          conversation_id: convoId,
+          sender_id: currentUser.id,
+          body: text
+        });
+        if (msgErr) return showToast(msgErr.message);
+
+        input.value = "";
+        await renderMessages(convoId);
+      });
+    });
+
+    // REPORTING
+    window.openReportModal = function (listingId) {
+      document.getElementById("reportListingId").value = listingId;
+      document.getElementById("reportForm").reset();
+      document.getElementById("reportListingId").value = listingId;
+      openModal("reportModal");
+    };
+
+    document.getElementById("reportForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const listingId = document.getElementById("reportListingId").value;
+      const reason = document.getElementById("reportReasonInput").value;
+      if (!listingId || !reason) return;
+
+      const { error } = await sb.from("reports").insert({
+        listing_id: listingId,
+        reporter_id: currentUser?.id || null,
+        reason
+      });
+      if (error) return showToast(error.message);
+      closeModal("reportModal");
+      showToast("Report submitted. Thank you.");
+    });
+
+    // DASHBOARD NAVIGATION
+    function showMarketplace() {
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("marketplaceView").classList.remove("hidden");
+    }
+
+    function showDashboard() {
+      requireAuth(async () => {
+        document.getElementById("marketplaceView").classList.add("hidden");
+        document.getElementById("dashboardView").classList.remove("hidden");
+        document.getElementById("profileNameInput").value = currentProfile?.full_name || "";
+        document.getElementById("profilePhoneInput").value = currentProfile?.phone || "";
+        renderDashboardMyListings();
+        renderDashboardSaved();
+        await renderDashboardMessages();
+      });
+    }
+
+    document.getElementById("homeBtn").addEventListener("click", showMarketplace);
+    document.getElementById("backToMarketBtn").addEventListener("click", showMarketplace);
+    document.getElementById("openDashBtn").addEventListener("click", showDashboard);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tabMyListings").classList.toggle("hidden", tab !== "myListings");
+        document.getElementById("tabSaved").classList.toggle("hidden", tab !== "saved");
+        document.getElementById("tabMessages").classList.toggle("hidden", tab !== "messages");
+        document.getElementById("tabSettings").classList.toggle("hidden", tab !== "settings");
+      });
+    });
+
+    function renderDashboardMyListings() {
+      const mine = allListings.filter((l) => l.seller_id === currentUser?.id);
+      document.getElementById("myListingsGrid").innerHTML = mine.length
+        ? mine.map((i) => listingCardHtml(i, true)).join("")
+        : `<p class="meta">You haven't posted any materials yet.</p>`;
+    }
+
+    function renderDashboardSaved() {
+      const saved = allListings.filter((l) => savedListingIds.has(l.id));
+      document.getElementById("savedListingsGrid").innerHTML = saved.length
+        ? saved.map((i) => listingCardHtml(i, false)).join("")
+        : `<p class="meta">No saved materials yet.</p>`;
+    }
+
+    async function renderDashboardMessages() {
+      const { data: convos } = await sb
+        .from("conversations")
+        .select("*, listings(title), buyer:profiles!conversations_buyer_id_fkey(full_name), seller:profiles!conversations_seller_id_fkey(full_name)")
+        .or(`buyer_id.eq.${currentUser.id},seller_id.eq.${currentUser.id}`)
+        .order("created_at", { ascending: false });
+
+      const container = document.getElementById("conversationsList");
+      if (!convos || !convos.length) {
+        container.innerHTML = `<p class="meta">No conversations yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = convos
+        .map((c) => {
+          const otherName = c.buyer_id === currentUser.id ? c.seller?.full_name : c.buyer?.full_name;
+          return `
+            <div class="panel" style="padding:14px; margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <strong>${escapeHtml(c.listings?.title || "Listing")}</strong>
+                  <div class="meta">Chat with ${escapeHtml(otherName || "Member")}</div>
+                </div>
+                <button type="button" class="secondary" onclick="openConvoThread('${c.id}', '${escapeHtml(c.listings?.title || "Conversation")}')">Open Chat</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    window.openConvoThread = async function (convoId, title) {
+      activeConversationId = convoId;
+      activeDetailListing = { id: null, seller_id: null };
+      document.getElementById("detailTitle").textContent = title;
+      document.getElementById("detailContent").innerHTML = `<p class="meta">Direct marketplace conversation. Share your phone number only if you choose to.</p>`;
+      document.getElementById("messageThreadSection").innerHTML = `
+        <div class="chat-box" id="detailChatBox"></div>
+        <form id="threadReplyForm" style="display:flex; gap:8px;">
+          <input type="text" id="threadReplyInput" placeholder="Write a message..." required />
+          <button type="submit">Send</button>
+        </form>
+      `;
+      openModal("detailModal");
+      await renderMessages(convoId);
+
+      document.getElementById("threadReplyForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const input = document.getElementById("threadReplyInput");
+        const text = input.value.trim();
+        if (!text) return;
+        const { error } = await sb.from("messages").insert({
+          conversation_id: convoId,
+          sender_id: currentUser.id,
+          body: text
+        });
+        if (error) return showToast(error.message);
+        input.value = "";
+        await renderMessages(convoId);
+      });
+    };
+
+    document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fullName = document.getElementById("profileNameInput").value.trim();
+      const phone = document.getElementById("profilePhoneInput").value.trim() || null;
+      const { data, error } = await sb
+        .from("profiles")
+        .update({ full_name: fullName, phone })
+        .eq("id", currentUser.id)
+        .select()
+        .single();
+      if (error) return showToast(error.message);
+      currentProfile = data;
+      updateAuthUI();
+      showToast("Profile updated.");
+    });
+
+    // PRIVACY & TERMS
+    document.getElementById("openPrivacyBtn").addEventListener("click", () => {
+      document.getElementById("legalTitle").textContent = "Privacy Policy";
+      document.getElementById("legalBody").innerHTML = `
+        <p>The Last Lot stores your account profile, published listings, saved items, and messages so the marketplace functions across sessions.</p>
+        <p>Your email address and optional phone number are not published on public listings. Only share contact details in messages if you choose to.</p>
+      `;
+      openModal("legalModal");
+    });
+
+    document.getElementById("openTermsBtn").addEventListener("click", () => {
+      document.getElementById("legalTitle").textContent = "Marketplace Terms";
+      document.getElementById("legalBody").innerHTML = `
+        <p>The Last Lot connects buyers and sellers of construction surplus materials. Listings are currently free, and buyers and sellers coordinate pickup and payment directly.</p>
+        <p>You are responsible for accurately describing materials, inspecting items at pickup, and following local safety and legal rules.</p>
+      `;
+      openModal("legalModal");
+    });
+
+    // INITIALIZE SESSION & REALTIME LISTINGS
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user || null;
+      if (currentUser) {
+        await ensureProfile(currentUser);
+      } else {
+        updateAuthUI();
+      }
+
+      await loadListings();
+
+      sb.channel("public:listings")
+        .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, () => {
+          loadListings();
+        })
+        .subscribe();
+
+      sb.auth.onAuthStateChange(async (_event, nextSession) => {
+        currentUser = nextSession?.user || null;
+        if (currentUser) {
+          await ensureProfile(currentUser);
+        } else {
+          currentProfile = null;
+          savedListingIds = new Set();
+          updateAuthUI();
+          renderListings();
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
